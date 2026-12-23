@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Giochi di carte e Tombola</title>
+<script>
+// Vecchi inviti della briscola (?room=...) puntano ancora qui
+if (new URLSearchParams(location.search).has('room')) location.replace('briscola.html' + location.search);
+</script>
+<style>
+body{margin:0;min-height:100vh;font:16px system-ui,sans-serif;color:#fefce8;background:#064e3b radial-gradient(circle at 50% 35%,#047857,#064e3b 65%,#022c22) fixed}
+main{max-width:480px;margin:auto;padding:24px 16px;text-align:center}h1{font:900 30px Georgia,serif;color:#fde68a}
+a{display:block;margin:14px 0;padding:18px;border-radius:16px;text-decoration:none;font-weight:800;font-size:20px;color:#451a03;background:linear-gradient(135deg,#fde047,#f59e0b 55%,#d97706);box-shadow:0 8px 20px -4px #0007}
+small{display:block;font-weight:600;font-size:13px;margin-top:4px}
+</style></head><body><main>
+<h1>Scegli il gioco</h1>
+<a href="briscola.html">🃏 Briscola in 5<small>5 giocatori</small></a>
+<a href="scopa.html">🧹 Scopa e Scopone<small>2 o 4 giocatori</small></a>
+<a href="https://sgasga1966.github.io/tombola/">🎱 Tombola<small>Banco e cartelle</small></a>
+</main></body></html>
