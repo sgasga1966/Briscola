@@ -416,7 +416,20 @@
     let netQueue = Promise.resolve();
     const toB64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
     const fromB64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
-    const inOrder = job => { netQueue = netQueue.then(job).catch(e => console.warn(e)); };
+    // Diagnosi visibile in basso a sinistra
+    const diag = { tx: 0, rx: 0, err: '' };
+    function showDiag() {
+      let el = document.getElementById('net-diag');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'net-diag';
+        el.style.cssText = 'position:fixed;left:6px;bottom:4px;max-width:80%;z-index:9999;background:#fff;color:#000;font:700 11px sans-serif;padding:2px 6px;border-radius:6px';
+        document.body.appendChild(el);
+      }
+      el.textContent = `${isHost ? 'TAVOLO' : 'OSPITE'} ${roomCode} · ${mqttClient?.connected ? 'connesso' : 'NON connesso'} · inviati ${diag.tx} · ricevuti ${diag.rx}${diag.err ? ' · ERRORE: ' + diag.err : ''}`;
+    }
+    setInterval(() => { if (mqttClient) showDiag(); }, 1000);
+    const inOrder = job => { netQueue = netQueue.then(job).catch(e => { diag.err = e.message || e.name; console.warn(e); }); };
 
     async function initKeys() {
       peers = {}; hostKey = null;
@@ -508,6 +521,7 @@
       mqttClient.on('message', (topic, buf) => {
         try {
           const msg = JSON.parse(buf.toString());
+          diag.rx++;
           if (asHost && topic.endsWith('/to_host')) inOrder(() => onHostMessage(msg));
           else if (!asHost) inOrder(() => onPlayerMessage(msg));
         } catch (e) {}
@@ -522,7 +536,7 @@
         const client = mqttClient, topic = activeTopic;
         game.players.filter(p => !p.isBot && peers[p.id]).forEach(p => {
           const text = JSON.stringify(viewFor(p.id)), key = peers[p.id].key;
-          inOrder(async () => client.publish(`${topic}/p/${p.id}`, JSON.stringify({ host: myPub, ...await seal(key, text) }), { qos: 0 }));
+          inOrder(async () => diag.tx++ + client.publish(`${topic}/p/${p.id}`, JSON.stringify({ host: myPub, ...await seal(key, text) }), { qos: 0 }));
         });
       }
       renderGame();
@@ -537,7 +551,7 @@
           let out = null;
           if (obj.type === 'JOIN') out = { ...obj, pub: myPub };
           else if (hostKey) out = { id: localId, ...await seal(hostKey, JSON.stringify(obj)) };
-          if (out) client.publish(topic, JSON.stringify(out), { qos: 0 });
+          if (out) diag.tx++, client.publish(topic, JSON.stringify(out), { qos: 0 });
         });
       }
     }
@@ -831,7 +845,7 @@
       renderGame();
       setTimeout(() => {
         if (client === mqttClient && !hostKey) netNotice(client.connected
-          ? 'Il tavolo non risponde. Controlla il codice; chi lo ha creato deve tenere la pagina aperta e aggiornata alla versione v3.'
+          ? 'Il tavolo non risponde. Controlla il codice; chi lo ha creato deve tenere la pagina aperta e aggiornata alla versione v4.'
           : 'Connessione al server non riuscita. Prova a cambiare rete (Wi-Fi o dati mobili).');
       }, 10000);
       // Ripete la richiesta finché il tavolo non risponde
@@ -1033,7 +1047,7 @@
     // Rileva ?room=BRIS-XXXX nell'URL (scansione QR Code)
     window.addEventListener('DOMContentLoaded', () => {
       const ver = document.createElement('div');
-      ver.textContent = 'v3';
+      ver.textContent = 'v4';
       ver.style.cssText = 'position:fixed;right:6px;bottom:4px;z-index:9999;background:#fff;color:#000;font:700 11px sans-serif;padding:2px 6px;border-radius:6px';
       document.body.appendChild(ver);
       try {
